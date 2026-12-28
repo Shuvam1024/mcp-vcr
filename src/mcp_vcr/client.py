@@ -164,6 +164,7 @@ class WorkloadResult:
     latencies_ms: list[float] = field(default_factory=list)
     wall_ms: float = 0.0
     error_codes: dict[str, int] = field(default_factory=dict)
+    disconnected: bool = False
 
     def to_dict(self) -> JsonObject:
         return {
@@ -174,6 +175,7 @@ class WorkloadResult:
             "timeouts": self.timeouts,
             "wall_ms": round(self.wall_ms, 3),
             "error_codes": self.error_codes,
+            "disconnected": self.disconnected,
         }
 
 
@@ -199,6 +201,10 @@ def run_workload(client: StdioClient, rounds: int = 1) -> WorkloadResult:
             result.timeouts += 1
             result.errors += 1
             continue
+        except ConnectionError:
+            result.errors += 1
+            result.disconnected = True
+            break
         result.latencies_ms.append((time.perf_counter() - t0) * 1000)
         if response_is_error(response):
             result.errors += 1

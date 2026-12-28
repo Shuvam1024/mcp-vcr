@@ -195,6 +195,7 @@ class ChaosProfile:
         timeout_rate: float | None = None,
         timeout_ms: float | None = None,
         corrupt_rate: float | None = None,
+        corrupt_kinds: list[str] | None = None,
         rate_limit_after: int | None = None,
         rate_limit_burst: int | None = None,
     ) -> ChaosProfile:
@@ -211,6 +212,8 @@ class ChaosProfile:
             self.timeouts.after_ms = timeout_ms
         if corrupt_rate is not None:
             self.corruption.rate = _rate(corrupt_rate, "--corrupt-rate")
+        if corrupt_kinds:
+            self.corruption = CorruptionSpec(self.corruption.rate, list(corrupt_kinds))
         if rate_limit_after is not None:
             self.rate_limit.after_calls = rate_limit_after
         if rate_limit_burst is not None:

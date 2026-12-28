@@ -145,6 +145,9 @@ def test_flags_overlay_and_parsers() -> None:
     assert profile.seed == 9 and profile.latency.mode == "uniform"
     assert profile.errors[1].tools == ["search"] and profile.timeouts.after_ms == 50
     assert profile.rate_limit.enabled and parse_latency("lognormal:40").sigma == 0.5
+    assert ChaosProfile().apply_flags(corrupt_kinds=["truncate"]).corruption.kinds == ["truncate"]
+    with pytest.raises(ChaosConfigError):
+        ChaosProfile().apply_flags(corrupt_kinds=["melt"])
     assert parse_error_flag("-32000:1").code == -32000
 
 
