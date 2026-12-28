@@ -68,13 +68,26 @@ def demo_cmd() -> list[str]:
     return list(DEMO)
 
 
-@pytest.fixture
+@pytest.fixture(scope="session")
 def recorded_v1(tmp_path_factory: pytest.TempPathFactory) -> Path:
     """A real cassette recorded from the v1 demo server with the standard workload."""
     from mcp_vcr.client import StdioClient, run_workload
 
     path = tmp_path_factory.mktemp("cassettes") / "v1.yaml"
     cmd = [sys.executable, "-m", "mcp_vcr.cli", "record", "-o", str(path), "--", *DEMO]
+    with StdioClient(cmd) as client:
+        run_workload(client)
+    return path
+
+
+@pytest.fixture(scope="session")
+def recorded_v2(tmp_path_factory: pytest.TempPathFactory) -> Path:
+    """The same workload recorded against the breaking v2 demo server."""
+    from mcp_vcr.client import StdioClient, run_workload
+
+    path = tmp_path_factory.mktemp("cassettes") / "v2.yaml"
+    server = [sys.executable, "-m", "mcp_vcr.cli", "demo-server", "--variant", "v2"]
+    cmd = [sys.executable, "-m", "mcp_vcr.cli", "record", "-o", str(path), "--", *server]
     with StdioClient(cmd) as client:
         run_workload(client)
     return path
