@@ -213,10 +213,12 @@ Matching strategies:
 | `exact` | `method` and `params` byte-for-byte after JSON serialisation (key order matters). |
 | `canonical` | `method` and `params` after sorting keys recursively. Default. |
 | `method_and_tool` | `method` plus tool name (`tools/call`), prompt name (`prompts/get`) or resource URI (`resources/read`). |
-| `fuzzy` | Like `canonical` but drops configured ignore paths (`params.arguments.request_id`, `*.timestamp`) and normalises values that look like UUIDs or ISO-8601 timestamps. |
+| `fuzzy` | Like `canonical` but drops configured ignore paths (`params.arguments.request_id`, `*` matches one level) and bare keys (`timestamp`, dropped at any depth) and normalises values that look like UUIDs or ISO-8601 timestamps. |
 
 The `id` and `jsonrpc` fields never participate in matching. `initialize` is matched
 like any other request; MCP clients send it first, so ordered mode works naturally.
+Recorded requests that never received a response are skipped, and an unrecorded
+`ping` is always answered with an empty result because clients send it at any time.
 
 ## 10. Chaos engine
 

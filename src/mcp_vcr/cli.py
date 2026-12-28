@@ -9,7 +9,10 @@ from collections.abc import Sequence
 from types import FrameType
 
 from . import __version__
+from .cassette import Cassette, CassetteError
+from .matcher import Matcher, Strategy
 from .redaction import Redactor
+from .replayer import ReplayEngine, ReplayMode, ReplayServer
 from .transport import Framing
 
 
@@ -47,6 +50,49 @@ def cmd_record(args: argparse.Namespace, command: list[str]) -> int:
     return 0
 
 
+def _load_cassette(path: str) -> Cassette:
+    try:
+        return Cassette.load(path)
+    except CassetteError as exc:
+        raise SystemExit(f"mcp-vcr: {exc}") from exc
+
+
+def _engine(args: argparse.Namespace) -> ReplayEngine:
+    matcher = Matcher.create(args.match, args.ignore)
+    return ReplayEngine(
+        _load_cassette(args.cassette), matcher, args.mode, allow_repeats=not args.no_repeats
+    )
+
+
+def cmd_replay(args: argparse.Namespace) -> int:
+    server = ReplayServer(_engine(args), realtime=args.realtime)
+    stats = server.serve(sys.stdin.buffer, sys.stdout.buffer)
+    if stats.misses and args.strict:
+        return 1
+    return 0
+
+
+def _add_replay_options(p: argparse.ArgumentParser) -> None:
+    p.add_argument(
+        "--match",
+        choices=[s.value for s in Strategy],
+        default=Strategy.CANONICAL.value,
+        help="request matching strategy (default: canonical)",
+    )
+    p.add_argument(
+        "--ignore",
+        action="append",
+        default=[],
+        metavar="PATH",
+        help="fuzzy: dotted path (params.arguments.ts, * wildcard) or bare key to ignore",
+    )
+    p.add_argument(
+        "--mode", choices=[m.value for m in ReplayMode], default=ReplayMode.ORDERED.value
+    )
+    p.add_argument("--no-repeats", action="store_true", help="never re-serve a used interaction")
+    p.add_argument("--realtime", action="store_true", help="reproduce recorded latencies")
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="mcp-vcr",
@@ -65,6 +111,11 @@ def build_parser() -> argparse.ArgumentParser:
         "--server-framing", choices=[f.value for f in Framing], default=Framing.AUTO.value
     )
 
+    rep = sub.add_parser("replay", help="serve a cassette as an offline stdio MCP server")
+    rep.add_argument("cassette")
+    _add_replay_options(rep)
+    rep.add_argument("--strict", action="store_true", help="exit 1 if any request was unmatched")
+
     demo = sub.add_parser("demo-server", help="run the bundled demo MCP server")
     demo.add_argument("--variant", choices=["v1", "v2"], default="v1")
     demo.add_argument("--latency-ms", type=float, default=0.0)
@@ -77,6 +128,8 @@ def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(own)
     if args.command == "record":
         return cmd_record(args, command)
+    if args.command == "replay":
+        return cmd_replay(args)
     if args.command == "demo-server":
         from . import demo_server
 
