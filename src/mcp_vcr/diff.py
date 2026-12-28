@@ -23,8 +23,16 @@ class SchemaChange:
 @dataclass(frozen=True)
 class ShapeDrift:
     endpoint: str
-    baseline: str
-    candidate: str
+    added: list[str]
+    removed: list[str]
+    changed: list[str]
+
+    def lines(self) -> list[str]:
+        return (
+            [f"- {p}" for p in self.removed]
+            + [f"+ {p}" for p in self.added]
+            + [f"~ {p}" for p in self.changed]
+        )
 
 
 @dataclass(frozen=True)
@@ -226,15 +234,59 @@ def shape(value: Any, depth: int = 0) -> str:
     return "null"
 
 
-def _shapes(items: list[Interaction]) -> list[str]:
-    seen: list[str] = []
+def shape_paths(value: Any, prefix: str = "$") -> dict[str, set[str]]:
+    """Map every leaf path of a JSON value to its type(s); list items share ``[]``."""
+    out: dict[str, set[str]] = {}
+
+    def visit(node: Any, path: str) -> None:
+        if isinstance(node, dict) and node:
+            for key, child in node.items():
+                visit(child, f"{path}.{key}")
+        elif isinstance(node, list) and node:
+            for child in node:
+                visit(child, f"{path}[]")
+        else:
+            kind = (
+                "[]" if isinstance(node, list) else "{}" if isinstance(node, dict) else shape(node)
+            )
+            out.setdefault(path, set()).add(kind)
+
+    visit(value, prefix)
+    return out
+
+
+def _endpoint_paths(items: list[Interaction]) -> dict[str, set[str]]:
+    merged: dict[str, set[str]] = {}
     for item in items:
         if item.error or item.response is None:
             continue
-        s = shape(item.response.get("result"))
-        if s not in seen:
-            seen.append(s)
-    return seen
+        for path, kinds in shape_paths(item.response.get("result")).items():
+            merged.setdefault(path, set()).update(kinds)
+    return merged
+
+
+def compare_shapes(
+    endpoint: str, base: list[Interaction], cand: list[Interaction]
+) -> ShapeDrift | None:
+    bp, cp = _endpoint_paths(base), _endpoint_paths(cand)
+    if not bp or not cp or bp == cp:
+        return None
+
+    def fmt(kinds: set[str]) -> str:
+        return "|".join(sorted(kinds))
+
+    added = [f"{p}: {fmt(cp[p])}" for p in sorted(cp.keys() - bp.keys())]
+    removed = [f"{p}: {fmt(bp[p])}" for p in sorted(bp.keys() - cp.keys())]
+    changed = [
+        f"{p}: {fmt(bp[p])} -> {fmt(cp[p])}"
+        for p in sorted(bp.keys() & cp.keys())
+        if bp[p] != cp[p]
+    ]
+    return ShapeDrift(endpoint, added, removed, changed)
+
+
+# Endpoints whose results are already covered by the schema diff.
+_SHAPE_EXEMPT = {"tools/list"}
 
 
 def _error_message(item: Interaction) -> str:
@@ -280,9 +332,10 @@ def diff_cassettes(baseline: Cassette, candidate: Cassette) -> DiffResult:
             result.new_errors.append(NewError(endpoint, _error_message(c_err[0]), len(c_err)))
         elif b_err and not c_err:
             result.resolved_errors.append(endpoint)
-        bs, cs = _shapes(b), _shapes(c)
-        if bs and cs and set(bs) != set(cs):
-            result.shape_drift.append(ShapeDrift(endpoint, bs[0], cs[0]))
+        if endpoint not in _SHAPE_EXEMPT:
+            drift = compare_shapes(endpoint, b, c)
+            if drift is not None:
+                result.shape_drift.append(drift)
 
     only_base = [e for e in base_groups if e not in cand_groups]
     if only_base:

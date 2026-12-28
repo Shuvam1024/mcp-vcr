@@ -39,7 +39,8 @@ def test_non_breaking_schema_passes() -> None:
 
 def test_new_errors_and_shape_drift() -> None:
     d = clean(
-        new_errors=[NewError("tools/call:t", "boom", 1)], shape_drift=[ShapeDrift("e", "a", "b")]
+        new_errors=[NewError("tools/call:t", "boom", 1)],
+        shape_drift=[ShapeDrift("e", ["$.x: num"], [], [])],
     )
     result = evaluate(d)
     assert [c.name for c in result.failures] == ["new_errors"]

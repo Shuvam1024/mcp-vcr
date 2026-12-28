@@ -263,9 +263,11 @@ same report, which is asserted in tests. Chaos wraps both replay (`mcp-vcr chaos
 * **Schema changes** from the two tool snapshots. Breaking: tool removed, required
   parameter added, parameter type changed, parameter removed, optional parameter made
   required. Non-breaking: tool added, optional parameter added, description changed.
-* **Response shape drift.** Each response result is reduced to a *shape*: a sorted
-  type signature such as `{content: [{text: str, type: str}], isError: bool}`. Shapes
-  are compared per endpoint key (`method` + tool/prompt/URI).
+* **Response shape drift.** Each successful result is reduced to its leaf paths and
+  types (`$.structuredContent.items[].id: num`, list items share `[]`), merged per
+  endpoint key (`method` + tool/prompt/URI). Drift is reported field by field as
+  removed, added, or type-changed paths. `tools/list` is exempt because the schema
+  diff already covers it.
 * **New errors.** Endpoints that succeed in the baseline but error in the candidate.
 * **Latency.** p50/p95 overall and per endpoint (linear-interpolated percentiles).
 * **Payload size.** Mean response bytes overall and per endpoint.

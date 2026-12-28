@@ -2,8 +2,15 @@ from pathlib import Path
 
 import pytest
 
-from mcp_vcr.cassette import Cassette
-from mcp_vcr.diff import SchemaChange, diff_cassettes, diff_tool_schemas, shape
+from mcp_vcr.cassette import Cassette, Interaction
+from mcp_vcr.diff import (
+    SchemaChange,
+    compare_shapes,
+    diff_cassettes,
+    diff_tool_schemas,
+    shape,
+    shape_paths,
+)
 
 
 def tool(
@@ -76,6 +83,22 @@ def test_shape(value: object, expected: str) -> None:
     assert shape(value) == expected
 
 
+def test_shape_paths_and_type_changes() -> None:
+    assert shape_paths({"a": [{"b": 1}, {"b": "x"}], "c": [], "d": {}}) == {
+        "$.a[].b": {"num", "str"},
+        "$.c": {"[]"},
+        "$.d": {"{}"},
+    }
+
+    def item(v: object) -> Interaction:
+        return Interaction.from_exchange(0, {"method": "m"}, {"result": {"v": v}})
+
+    drift = compare_shapes("m", [item(1)], [item("1")])
+    assert drift is not None and drift.changed == ["$.v: num -> str"]
+    assert drift.lines() == ["~ $.v: num -> str"]
+    assert compare_shapes("m", [item(1)], [item(2)]) is None
+
+
 def _cassette(
     name: str,
     latency: float,
@@ -111,7 +134,10 @@ def test_synthetic_diff_metrics() -> None:
     cand = _cassette("cand", 2.0, {"items": [1], "total": 1}, tools=[tool("t", {}, [])])
     d = diff_cassettes(base, cand)
     assert d.p95_ms.change_pct == pytest.approx(100.0, abs=1)
-    assert [s.endpoint for s in d.shape_drift] == ["tools/call:t"]
+    (drift,) = d.shape_drift
+    assert (
+        drift.endpoint == "tools/call:t" and drift.added == ["$.total: num"] and not drift.removed
+    )
     assert d.mean_response_bytes.change_pct > 0 and not d.new_errors
     (ep,) = [e for e in d.endpoints if e.endpoint == "tools/call:t"]
     assert ep.p95_change_pct == pytest.approx(100.0, abs=1) and ep.baseline is not None
@@ -137,7 +163,11 @@ def test_real_v1_vs_v2(recorded_v1: Path, recorded_v2: Path) -> None:
         "tools/call:add_comment",
         "tools/call:search_issues",
     }
-    assert "tools/call:list_issues" in {s.endpoint for s in d.shape_drift}
+    drift = {s.endpoint: s for s in d.shape_drift}
+    assert "tools/list" not in drift
+    listing = drift["tools/call:list_issues"]
+    assert "$.structuredContent.issues[].id: num" in listing.removed
+    assert "$.structuredContent.total: num" in listing.added
     assert d.mean_response_bytes.change_pct > 0
     assert d.to_dict()["schema_changes"]
 

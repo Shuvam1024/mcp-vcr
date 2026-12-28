@@ -64,8 +64,10 @@ def render_terminal(diff: DiffResult, gate: GateResult | None = None, color: boo
         out.append(_c("Response shape drift", "bold", color))
         for s in diff.shape_drift:
             out.append(f"  {s.endpoint}")
-            out.append(_c(f"    - {s.baseline[:110]}", "dim", color))
-            out.append(_c(f"    + {s.candidate[:110]}", "dim", color))
+            lines = s.lines()
+            out.extend(_c(f"    {line}", "dim", color) for line in lines[:8])
+            if len(lines) > 8:
+                out.append(_c(f"    ... and {len(lines) - 8} more", "dim", color))
     out.append("")
     out.append(
         f"latency p50 {diff.p50_ms.baseline:.2f} -> {diff.p50_ms.candidate:.2f} ms "
@@ -135,8 +137,7 @@ def render_markdown(diff: DiffResult, gate: GateResult | None = None) -> str:
                 f"<details><summary><code>{html.escape(s.endpoint)}</code></summary>",
                 "",
                 "```diff",
-                f"- {s.baseline}",
-                f"+ {s.candidate}",
+                *s.lines(),
                 "```",
                 "</details>",
                 "",
@@ -369,7 +370,7 @@ if(D.diff){const d=D.diff;let h="<section><h2>Contract diff: "+esc(d.baseline)+"
 if(D.gate){h+="<table><tr><th>Gate check</th><th>Result</th><th>Detail</th></tr>"+D.gate.checks.map(c=>"<tr><td>"+esc(c.name)+"</td><td class="+(c.skipped?"":c.passed?"okc":"brk")+">"+(c.skipped?"skipped":c.passed?"pass":"FAIL")+"</td><td>"+esc(c.detail)+"</td></tr>").join("")+"</table><br>";}
 h+="<table><tr><th>Tool</th><th>Change</th><th>Breaking</th></tr>"+(d.schema_changes.length?d.schema_changes.map(c=>"<tr><td class=ep>"+esc(c.tool)+"</td><td>"+esc(c.detail)+"</td><td class="+(c.breaking?"brk":"okc")+">"+(c.breaking?"yes":"no")+"</td></tr>").join(""):"<tr><td colspan=3>No schema changes</td></tr>")+"</table>";
 if(d.new_errors.length)h+="<br><table><tr><th>New error endpoint</th><th>Count</th><th>Message</th></tr>"+d.new_errors.map(e=>"<tr><td class=ep>"+esc(e.endpoint)+'</td><td class="n">'+e.count+"</td><td>"+esc(e.message)+"</td></tr>").join("")+"</table>";
-if(d.shape_drift.length)h+="<br><table><tr><th>Shape drift</th><th>Baseline → candidate</th></tr>"+d.shape_drift.map(s=>"<tr><td class=ep>"+esc(s.endpoint)+"</td><td><pre>- "+esc(s.baseline)+"\\n+ "+esc(s.candidate)+"</pre></td></tr>").join("")+"</table>";
+if(d.shape_drift.length)h+="<br><table><tr><th>Shape drift</th><th>Fields (- removed, + added, ~ type changed)</th></tr>"+d.shape_drift.map(s=>"<tr><td class=ep>"+esc(s.endpoint)+"</td><td><pre>"+esc([...s.removed.map(p=>"- "+p),...s.added.map(p=>"+ "+p),...s.changed.map(p=>"~ "+p)].join("\\n"))+"</pre></td></tr>").join("")+"</table>";
 h+="<br><table><tr><th>Metric</th><th>Baseline</th><th>Candidate</th><th>Change</th></tr>"+[["p50 latency (ms)",d.latency.p50_ms],["p95 latency (ms)",d.latency.p95_ms],["mean response (B)",d.mean_response_bytes]].map(([k,v])=>"<tr><td>"+k+'</td><td class="n">'+fmt(v.baseline)+'</td><td class="n">'+fmt(v.candidate)+'</td><td class="n">'+(v.change_pct>0?"+":"")+fmt(v.change_pct,1)+"%</td></tr>").join("")+"</table></section>";
 $("diff").innerHTML=h;}
 if(D.chaos){const c=D.chaos;$("chaos").innerHTML="<section><h2>Chaos: "+c.calls+" calls</h2><table><tr><th>Fault</th><th>Count</th></tr>"+
