@@ -1,0 +1,57 @@
+[build-system]
+requires = ["hatchling>=1.21"]
+build-backend = "hatchling.build"
+
+[project]
+name = "mcp-vcr"
+version = "0.1.0"
+description = "Record, replay, break, and diff Model Context Protocol (MCP) servers: deterministic cassettes, chaos testing, and CI regression gates for tool-calling agents."
+readme = "README.md"
+license = { file = "LICENSE" }
+authors = [{ name = "Shuvam Mukherjee" }]
+requires-python = ">=3.11"
+dependencies = ["PyYAML>=6.0"]
+keywords = ["mcp", "model-context-protocol", "json-rpc", "testing", "vcr", "record-replay", "chaos-engineering", "agents"]
+classifiers = [
+  "Development Status :: 3 - Alpha",
+  "Intended Audience :: Developers",
+  "License :: OSI Approved :: MIT License",
+  "Programming Language :: Python :: 3",
+  "Programming Language :: Python :: 3.11",
+  "Programming Language :: Python :: 3.12",
+  "Topic :: Software Development :: Testing",
+  "Typing :: Typed",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "ruff>=0.5", "mypy>=1.10", "types-PyYAML"]
+figures = ["matplotlib>=3.8"]
+
+[project.scripts]
+mcp-vcr = "mcp_vcr.cli:main"
+
+[project.urls]
+Homepage = "https://github.com/Shuvam1024/mcp-vcr"
+Issues = "https://github.com/Shuvam1024/mcp-vcr/issues"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/mcp_vcr"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py311"
+src = ["src", "tests"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+ignore = ["E501"]
+
+[tool.mypy]
+python_version = "3.11"
+strict = true
+warn_unreachable = true
+files = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
