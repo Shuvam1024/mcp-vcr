@@ -12,6 +12,7 @@ from pathlib import Path
 from typing import IO, Any
 
 from .cassette import Cassette, Interaction, NotificationRecord, utc_now
+from .chaos import ChaosEngine
 from .protocol import JsonObject, ProtocolError, is_request, is_response
 from .redaction import DEFAULT_REDACTOR, Redactor
 from .transport import Framing, MessageReader, MessageWriter, RawMessage
@@ -49,6 +50,7 @@ class RecordProxy:
         name: str | None = None,
         env: dict[str, str] | None = None,
         shutdown_timeout: float = 5.0,
+        chaos: ChaosEngine | None = None,
     ) -> None:
         if not command:
             raise ValueError("a server command is required")
@@ -58,6 +60,8 @@ class RecordProxy:
         self.server_framing = server_framing
         self.env = env
         self.shutdown_timeout = shutdown_timeout
+        self.chaos = chaos
+        self._timers: list[threading.Timer] = []
         self.cassette = Cassette.new(name or (self.output.stem if self.output else "session"))
         self.cassette.metadata["server_command"] = self.command
         self._client_reader = MessageReader(client_in)
@@ -88,6 +92,8 @@ class RecordProxy:
         finally:
             server_writer.close()
             pump.join(timeout=self.shutdown_timeout)
+            for timer in self._timers:
+                timer.join(timeout=self.shutdown_timeout)
             self._stop_server()
             self._finalise()
         return self.cassette
@@ -190,7 +196,21 @@ class RecordProxy:
         )
         with self._lock:
             self.cassette.add(interaction)
-        self._forward(raw.data)
+        if self.chaos is None:
+            self._forward(raw.data)
+            return
+        # Chaos on live traffic: the cassette keeps the real response, the client gets
+        # the faulty one. Delays run on timers so one slow reply never blocks the others.
+        decision = self.chaos.apply(pending.request, response)
+        if decision.delay_ms > 0:
+            timer = threading.Timer(
+                decision.delay_ms / 1000.0, self._forward, (decision.payload(),)
+            )
+            timer.daemon = True
+            self._timers.append(timer)
+            timer.start()
+        else:
+            self._forward(decision.payload())
 
     def _forward(self, data: bytes | str) -> None:
         try:

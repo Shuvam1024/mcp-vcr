@@ -1,0 +1,33 @@
+# A realistic "bad day for your tools" profile.
+# Use: mcp-vcr chaos --profile examples/chaos-profile.yaml --cassette cassettes/demo-v1.yaml
+seed: 42
+
+# Every call gets a heavy-tailed delay around 80 ms.
+latency:
+  mode: lognormal
+  median_ms: 80
+  sigma: 0.9
+
+# Error rules share one draw per call and are tried in order.
+errors:
+  - code: -32603          # internal error
+    rate: 0.05
+  - code: -32029          # rate limited, only for one tool
+    rate: 0.10
+    tools: [search_issues]
+
+timeouts:
+  rate: 0.03
+  after_ms: 1500
+
+corruption:
+  rate: 0.05
+  kinds: [truncate, drop_field, wrong_type]
+
+# After 20 calls the next 3 fail, then the quota window resets.
+rate_limit:
+  after_calls: 20
+  burst: 3
+
+# Never break the handshake.
+exclude_methods: [initialize]

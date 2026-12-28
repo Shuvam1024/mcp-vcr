@@ -10,6 +10,7 @@ from types import FrameType
 
 from . import __version__
 from .cassette import Cassette, CassetteError
+from .chaos import ChaosConfigError, ChaosEngine, ChaosProfile
 from .matcher import Matcher, Strategy
 from .redaction import Redactor
 from .replayer import ReplayEngine, ReplayMode, ReplayServer
@@ -93,6 +94,50 @@ def _add_replay_options(p: argparse.ArgumentParser) -> None:
     p.add_argument("--realtime", action="store_true", help="reproduce recorded latencies")
 
 
+def _chaos_profile(args: argparse.Namespace) -> ChaosProfile:
+    try:
+        profile = ChaosProfile.load(args.profile) if args.profile else ChaosProfile()
+        return profile.apply_flags(
+            seed=args.seed,
+            latency=args.latency,
+            errors=args.error,
+            timeout_rate=args.timeout_rate,
+            timeout_ms=args.timeout_ms,
+            corrupt_rate=args.corrupt_rate,
+            rate_limit_after=args.rate_limit_after,
+            rate_limit_burst=args.rate_limit_burst,
+        )
+    except (ChaosConfigError, OSError) as exc:
+        raise SystemExit(f"mcp-vcr: {exc}") from exc
+
+
+def cmd_chaos(args: argparse.Namespace, command: list[str]) -> int:
+    from .recorder import RecordProxy
+
+    engine = ChaosEngine(_chaos_profile(args))
+    signal.signal(signal.SIGTERM, _terminate)
+    try:
+        if args.cassette:
+            ReplayServer(_engine(args), realtime=args.realtime, chaos=engine).serve(
+                sys.stdin.buffer, sys.stdout.buffer
+            )
+        elif command:
+            RecordProxy(
+                command,
+                args.output,
+                client_in=sys.stdin.buffer,
+                client_out=sys.stdout.buffer,
+                chaos=engine,
+            ).run()
+        else:
+            print("mcp-vcr chaos: give --cassette or a server command after --", file=sys.stderr)
+            return 2
+    finally:
+        if args.report:
+            engine.report.save(args.report)
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="mcp-vcr",
@@ -116,6 +161,23 @@ def build_parser() -> argparse.ArgumentParser:
     _add_replay_options(rep)
     rep.add_argument("--strict", action="store_true", help="exit 1 if any request was unmatched")
 
+    chaos = sub.add_parser(
+        "chaos", help="inject seeded faults into a replayed cassette or a live server"
+    )
+    chaos.add_argument("--cassette", help="replay this cassette (otherwise proxy a live server)")
+    chaos.add_argument("--profile", help="chaos profile (.yaml or .json)")
+    chaos.add_argument("--report", help="write the chaos report here (.json or .yaml)")
+    chaos.add_argument("-o", "--output", help="live mode: also record a cassette")
+    chaos.add_argument("--seed", type=int)
+    chaos.add_argument("--latency", help="fixed:MS | uniform:MIN:MAX | lognormal:MEDIAN[:SIGMA]")
+    chaos.add_argument("--error", action="append", default=[], metavar="CODE:RATE[:TOOL]")
+    chaos.add_argument("--timeout-rate", type=float)
+    chaos.add_argument("--timeout-ms", type=float)
+    chaos.add_argument("--corrupt-rate", type=float)
+    chaos.add_argument("--rate-limit-after", type=int, metavar="N")
+    chaos.add_argument("--rate-limit-burst", type=int, metavar="N")
+    _add_replay_options(chaos)
+
     demo = sub.add_parser("demo-server", help="run the bundled demo MCP server")
     demo.add_argument("--variant", choices=["v1", "v2"], default="v1")
     demo.add_argument("--latency-ms", type=float, default=0.0)
@@ -130,6 +192,8 @@ def main(argv: Sequence[str] | None = None) -> int:
         return cmd_record(args, command)
     if args.command == "replay":
         return cmd_replay(args)
+    if args.command == "chaos":
+        return cmd_chaos(args, command)
     if args.command == "demo-server":
         from . import demo_server
 

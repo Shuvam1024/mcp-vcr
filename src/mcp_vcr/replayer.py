@@ -10,6 +10,7 @@ from enum import StrEnum
 from typing import IO, Any
 
 from .cassette import Cassette, Interaction
+from .chaos import ChaosEngine
 from .matcher import Matcher, Strategy
 from .protocol import (
     INVALID_REQUEST,
@@ -174,8 +175,10 @@ class ReplayServer:
         realtime: bool = False,
         framing: Framing = Framing.AUTO,
         log: IO[str] | None = None,
+        chaos: ChaosEngine | None = None,
     ) -> None:
         self.engine = engine
+        self.chaos = chaos
         self.realtime = realtime
         self.framing = framing
         self.log = log if log is not None else sys.stderr
@@ -186,7 +189,13 @@ class ReplayServer:
         if response is None:
             return
         self._delay_for(message)
-        writer.write(response)
+        if self.chaos is None:
+            writer.write(response)
+            return
+        decision = self.chaos.apply(message, response)
+        if decision.delay_ms > 0:
+            time.sleep(decision.delay_ms / 1000.0)
+        writer.write_raw(decision.payload())
 
     def _delay_for(self, message: JsonObject) -> None:
         if not self.realtime:
