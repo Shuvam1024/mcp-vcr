@@ -1,0 +1,596 @@
+version: 1
+metadata:
+  name: demo-v1
+  recorded_at: '2026-12-28T09:55:07.234829+00:00'
+  mcp_vcr_version: 0.1.0
+  server_command:
+  - mcp-vcr
+  - demo-server
+  - --latency-ms
+  - '20'
+  protocol_version: '2025-06-18'
+  server_info:
+    name: demo-tracker
+    version: 1.0.0
+  framing: ndjson
+  redactions: 0
+tools:
+- name: create_issue
+  description: Create a new issue in the tracker.
+  inputSchema:
+    type: object
+    properties:
+      title:
+        type: string
+        description: Short summary
+      body:
+        type: string
+        description: Markdown description
+      priority:
+        type: string
+        description: Priority
+        enum:
+        - low
+        - medium
+        - high
+      labels:
+        type: array
+        items:
+          type: string
+    required:
+    - title
+- name: list_issues
+  description: List issues filtered by status.
+  inputSchema:
+    type: object
+    properties:
+      status:
+        type: string
+        description: Status filter
+        enum:
+        - open
+        - in_progress
+        - closed
+        - all
+      limit:
+        type: integer
+        description: Maximum number of issues
+        minimum: 1
+        maximum: 100
+    required: []
+- name: get_issue
+  description: Fetch one issue with its comments.
+  inputSchema:
+    type: object
+    properties:
+      id:
+        type: integer
+        description: Issue number
+    required:
+    - id
+- name: update_status
+  description: Move an issue to a new status.
+  inputSchema:
+    type: object
+    properties:
+      id:
+        type: integer
+        description: Issue number
+      status:
+        type: string
+        description: New status
+        enum:
+        - open
+        - in_progress
+        - closed
+    required:
+    - id
+    - status
+- name: search_issues
+  description: Full-text search over titles and bodies.
+  inputSchema:
+    type: object
+    properties:
+      query:
+        type: string
+        description: Search text
+      limit:
+        type: integer
+        description: Maximum results
+    required:
+    - query
+- name: add_comment
+  description: Add a comment to an issue.
+  inputSchema:
+    type: object
+    properties:
+      id:
+        type: integer
+        description: Issue number
+      text:
+        type: string
+        description: Comment
+    required:
+    - id
+    - text
+interactions:
+- index: 0
+  method: initialize
+  tool: null
+  request:
+    jsonrpc: '2.0'
+    id: 1
+    method: initialize
+    params:
+      protocolVersion: '2025-06-18'
+      capabilities: {}
+      clientInfo:
+        name: mcp-vcr-client
+        version: '1.0'
+  response:
+    jsonrpc: '2.0'
+    id: 1
+    result:
+      protocolVersion: '2025-06-18'
+      capabilities:
+        tools: {}
+        resources: {}
+        prompts: {}
+      serverInfo:
+        name: demo-tracker
+        version: 1.0.0
+  latency_ms: 64.796
+  timestamp: '2026-12-28T09:55:07.235445+00:00'
+  error: false
+  request_bytes: 161
+  response_bytes: 177
+- index: 1
+  method: tools/list
+  tool: null
+  request:
+    jsonrpc: '2.0'
+    id: 2
+    method: tools/list
+  response:
+    jsonrpc: '2.0'
+    id: 2
+    result:
+      tools:
+      - name: create_issue
+        description: Create a new issue in the tracker.
+        inputSchema:
+          type: object
+          properties:
+            title:
+              type: string
+              description: Short summary
+            body:
+              type: string
+              description: Markdown description
+            priority:
+              type: string
+              description: Priority
+              enum:
+              - low
+              - medium
+              - high
+            labels:
+              type: array
+              items:
+                type: string
+          required:
+          - title
+      - name: list_issues
+        description: List issues filtered by status.
+        inputSchema:
+          type: object
+          properties:
+            status:
+              type: string
+              description: Status filter
+              enum:
+              - open
+              - in_progress
+              - closed
+              - all
+            limit:
+              type: integer
+              description: Maximum number of issues
+              minimum: 1
+              maximum: 100
+          required: []
+      - name: get_issue
+        description: Fetch one issue with its comments.
+        inputSchema:
+          type: object
+          properties:
+            id:
+              type: integer
+              description: Issue number
+          required:
+          - id
+      - name: update_status
+        description: Move an issue to a new status.
+        inputSchema:
+          type: object
+          properties:
+            id:
+              type: integer
+              description: Issue number
+            status:
+              type: string
+              description: New status
+              enum:
+              - open
+              - in_progress
+              - closed
+          required:
+          - id
+          - status
+      - name: search_issues
+        description: Full-text search over titles and bodies.
+        inputSchema:
+          type: object
+          properties:
+            query:
+              type: string
+              description: Search text
+            limit:
+              type: integer
+              description: Maximum results
+          required:
+          - query
+      - name: add_comment
+        description: Add a comment to an issue.
+        inputSchema:
+          type: object
+          properties:
+            id:
+              type: integer
+              description: Issue number
+            text:
+              type: string
+              description: Comment
+          required:
+          - id
+          - text
+  latency_ms: 0.101
+  timestamp: '2026-12-28T09:55:07.300696+00:00'
+  error: false
+  request_bytes: 46
+  response_bytes: 1756
+- index: 2
+  method: resources/list
+  tool: null
+  request:
+    jsonrpc: '2.0'
+    id: 3
+    method: resources/list
+  response:
+    jsonrpc: '2.0'
+    id: 3
+    result:
+      resources:
+      - uri: tracker://issues
+        name: All issues
+        mimeType: application/json
+      - uri: tracker://stats
+        name: Tracker statistics
+        mimeType: application/json
+      - uri: tracker://readme
+        name: Team workflow guide
+        mimeType: text/markdown
+  latency_ms: 0.058
+  timestamp: '2026-12-28T09:55:07.300960+00:00'
+  error: false
+  request_bytes: 50
+  response_bytes: 293
+- index: 3
+  method: prompts/list
+  tool: null
+  request:
+    jsonrpc: '2.0'
+    id: 4
+    method: prompts/list
+  response:
+    jsonrpc: '2.0'
+    id: 4
+    result:
+      prompts:
+      - name: triage_issue
+        description: Ask the model to triage one issue.
+        arguments:
+        - name: id
+          description: Issue number
+          required: true
+      - name: weekly_summary
+        description: Summarise the board for a weekly sync.
+        arguments: []
+  latency_ms: 0.056
+  timestamp: '2026-12-28T09:55:07.301131+00:00'
+  error: false
+  request_bytes: 48
+  response_bytes: 291
+- index: 4
+  method: tools/call
+  tool: list_issues
+  request:
+    jsonrpc: '2.0'
+    id: 5
+    method: tools/call
+    params:
+      name: list_issues
+      arguments:
+        status: open
+        limit: 10
+  response:
+    jsonrpc: '2.0'
+    id: 5
+    result:
+      content:
+      - type: text
+        text: '{"issues": [{"id": 1, "priority": "high", "status": "open", "title": "Login page times
+          out on slow networks"}, {"id": 2, "priority": "low", "status": "open", "title": "Add dark mode
+          to settings"}, {"id": 4, "priority": "medium", "status": "open", "title": "Search ignores accented
+          characters"}]}'
+      structuredContent:
+        issues:
+        - id: 1
+          title: Login page times out on slow networks
+          status: open
+          priority: high
+        - id: 2
+          title: Add dark mode to settings
+          status: open
+          priority: low
+        - id: 4
+          title: Search ignores accented characters
+          status: open
+          priority: medium
+      isError: false
+  latency_ms: 17.832
+  timestamp: '2026-12-28T09:55:07.301289+00:00'
+  error: false
+  request_bytes: 119
+  response_bytes: 720
+- index: 5
+  method: tools/call
+  tool: search_issues
+  request:
+    jsonrpc: '2.0'
+    id: 6
+    method: tools/call
+    params:
+      name: search_issues
+      arguments:
+        query: login
+  response:
+    jsonrpc: '2.0'
+    id: 6
+    result:
+      content:
+      - type: text
+        text: '{"hits": [{"id": 1, "priority": "high", "status": "open", "title": "Login page times out
+          on slow networks"}], "query": "login"}'
+      structuredContent:
+        query: login
+        hits:
+        - id: 1
+          title: Login page times out on slow networks
+          status: open
+          priority: high
+      isError: false
+  latency_ms: 22.221
+  timestamp: '2026-12-28T09:55:07.319471+00:00'
+  error: false
+  request_bytes: 110
+  response_bytes: 374
+- index: 6
+  method: tools/call
+  tool: get_issue
+  request:
+    jsonrpc: '2.0'
+    id: 7
+    method: tools/call
+    params:
+      name: get_issue
+      arguments:
+        id: 1
+  response:
+    jsonrpc: '2.0'
+    id: 7
+    result:
+      content:
+      - type: text
+        text: '{"body": "Details for: Login page times out on slow networks.", "comments": ["Reproduced
+          on 3G throttling."], "id": 1, "labels": ["bug", "auth"], "priority": "high", "status": "open",
+          "title": "Login page times out on slow networks"}'
+      structuredContent:
+        id: 1
+        title: Login page times out on slow networks
+        status: open
+        priority: high
+        body: 'Details for: Login page times out on slow networks.'
+        comments:
+        - Reproduced on 3G throttling.
+        labels:
+        - bug
+        - auth
+      isError: false
+  latency_ms: 20.884
+  timestamp: '2026-12-28T09:55:07.341965+00:00'
+  error: false
+  request_bytes: 97
+  response_bytes: 590
+- index: 7
+  method: prompts/get
+  tool: triage_issue
+  request:
+    jsonrpc: '2.0'
+    id: 8
+    method: prompts/get
+    params:
+      name: triage_issue
+      arguments:
+        id: '1'
+  response:
+    jsonrpc: '2.0'
+    id: 8
+    result:
+      description: triage_issue
+      messages:
+      - role: user
+        content:
+          type: text
+          text: 'Triage issue #1 ''Login page times out on slow networks'' (priority high). Suggest labels,
+            a severity and a next step.'
+  latency_ms: 0.091
+  timestamp: '2026-12-28T09:55:07.363179+00:00'
+  error: false
+  request_bytes: 103
+  response_bytes: 245
+- index: 8
+  method: tools/call
+  tool: create_issue
+  request:
+    jsonrpc: '2.0'
+    id: 9
+    method: tools/call
+    params:
+      name: create_issue
+      arguments:
+        title: Flaky upload test
+        priority: high
+        labels:
+        - bug
+        - ci
+  response:
+    jsonrpc: '2.0'
+    id: 9
+    result:
+      content:
+      - type: text
+        text: '{"created_at": "2026-01-05T09:05:00+00:00", "issue": {"id": 5, "priority": "high", "status":
+          "open", "title": "Flaky upload test"}}'
+      structuredContent:
+        issue:
+          id: 5
+          title: Flaky upload test
+          status: open
+          priority: high
+        created_at: '2026-01-05T09:05:00+00:00'
+      isError: false
+  latency_ms: 11.843
+  timestamp: '2026-12-28T09:55:07.363409+00:00'
+  error: false
+  request_bytes: 161
+  response_bytes: 382
+- index: 9
+  method: tools/call
+  tool: add_comment
+  request:
+    jsonrpc: '2.0'
+    id: 10
+    method: tools/call
+    params:
+      name: add_comment
+      arguments:
+        id: 1
+        text: Fix is in review.
+  response:
+    jsonrpc: '2.0'
+    id: 10
+    result:
+      content:
+      - type: text
+        text: '{"comments": 2, "id": 1}'
+      structuredContent:
+        id: 1
+        comments: 2
+      isError: false
+  latency_ms: 12.447
+  timestamp: '2026-12-28T09:55:07.375515+00:00'
+  error: false
+  request_bytes: 127
+  response_bytes: 160
+- index: 10
+  method: tools/call
+  tool: update_status
+  request:
+    jsonrpc: '2.0'
+    id: 11
+    method: tools/call
+    params:
+      name: update_status
+      arguments:
+        id: 1
+        status: in_progress
+  response:
+    jsonrpc: '2.0'
+    id: 11
+    result:
+      content:
+      - type: text
+        text: '{"from": "open", "id": 1, "to": "in_progress"}'
+      structuredContent:
+        id: 1
+        from: open
+        to: in_progress
+      isError: false
+  latency_ms: 15.571
+  timestamp: '2026-12-28T09:55:07.388206+00:00'
+  error: false
+  request_bytes: 125
+  response_bytes: 208
+- index: 11
+  method: resources/read
+  tool: null
+  request:
+    jsonrpc: '2.0'
+    id: 12
+    method: resources/read
+    params:
+      uri: tracker://stats
+  response:
+    jsonrpc: '2.0'
+    id: 12
+    result:
+      contents:
+      - uri: tracker://stats
+        mimeType: application/json
+        text: '{"total": 5, "open": 3, "in_progress": 2, "closed": 0}'
+  latency_ms: 0.074
+  timestamp: '2026-12-28T09:55:07.403982+00:00'
+  error: false
+  request_bytes: 86
+  response_bytes: 177
+- index: 12
+  method: tools/call
+  tool: get_issue
+  request:
+    jsonrpc: '2.0'
+    id: 13
+    method: tools/call
+    params:
+      name: get_issue
+      arguments:
+        id: 99
+  response:
+    jsonrpc: '2.0'
+    id: 13
+    result:
+      content:
+      - type: text
+        text: issue 99 not found
+      isError: true
+  latency_ms: 15.163
+  timestamp: '2026-12-28T09:55:07.404165+00:00'
+  error: true
+  request_bytes: 99
+  response_bytes: 107
+notifications:
+- direction: client_to_server
+  message:
+    jsonrpc: '2.0'
+    method: notifications/initialized
+  timestamp: '2026-12-28T09:55:07.300650+00:00'

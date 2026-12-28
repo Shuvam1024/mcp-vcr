@@ -1,0 +1,8 @@
+# CI gate thresholds. Use: mcp-vcr gate baseline.yaml candidate.yaml --config examples/gate.yaml
+gate:
+  fail_on_breaking_schema: true     # removed tools, new required params, type changes...
+  fail_on_new_errors: true          # endpoints that succeeded before and now fail
+  fail_on_shape_drift: false        # result structure changed (report only by default)
+  max_p95_regression_pct: 25        # overall p95 latency may grow at most 25%
+  max_payload_growth_pct: 50        # mean response size may grow at most 50%
+  min_latency_ms_for_regression: 1  # ignore latency noise below 1 ms

@@ -1,0 +1,111 @@
+{
+  "meta": {
+    "sessions": 5,
+    "rounds": 3,
+    "calls_per_session": 37,
+    "latency_ms": 40.0,
+    "python": "3.11.16",
+    "platform": "Linux-6.12.115+-x86_64-with-glibc2.41"
+  },
+  "results": {
+    "live": {
+      "session_wall_ms": [
+        853.0,
+        868.17,
+        853.96,
+        853.53,
+        861.26
+      ],
+      "p50_ms": 25.725,
+      "p95_ms": 58.177,
+      "median_session_ms": 853.96,
+      "last_session": {
+        "calls": 37,
+        "ok": 34,
+        "errors": 3,
+        "malformed": 0,
+        "timeouts": 0,
+        "wall_ms": 861.261,
+        "error_codes": {
+          "isError": 3
+        },
+        "disconnected": false
+      }
+    },
+    "record proxy": {
+      "session_wall_ms": [
+        915.98,
+        935.27,
+        922.11,
+        935.49,
+        923.14
+      ],
+      "p50_ms": 25.89,
+      "p95_ms": 69.006,
+      "median_session_ms": 923.14,
+      "last_session": {
+        "calls": 37,
+        "ok": 34,
+        "errors": 3,
+        "malformed": 0,
+        "timeouts": 0,
+        "wall_ms": 923.138,
+        "error_codes": {
+          "isError": 3
+        },
+        "disconnected": false
+      }
+    },
+    "replay": {
+      "session_wall_ms": [
+        138.49,
+        138.84,
+        145.65,
+        131.66,
+        127.22
+      ],
+      "p50_ms": 0.084,
+      "p95_ms": 0.204,
+      "median_session_ms": 138.49,
+      "last_session": {
+        "calls": 37,
+        "ok": 34,
+        "errors": 3,
+        "malformed": 0,
+        "timeouts": 0,
+        "wall_ms": 127.222,
+        "error_codes": {
+          "isError": 3
+        },
+        "disconnected": false
+      }
+    },
+    "replay + chaos": {
+      "session_wall_ms": [
+        7467.32,
+        7473.16,
+        7469.22,
+        7474.47,
+        7468.0
+      ],
+      "p50_ms": 66.632,
+      "p95_ms": 1384.734,
+      "median_session_ms": 7469.22,
+      "last_session": {
+        "calls": 37,
+        "ok": 28,
+        "errors": 9,
+        "malformed": 0,
+        "timeouts": 0,
+        "wall_ms": 7467.997,
+        "error_codes": {
+          "-32001": 2,
+          "-32603": 1,
+          "isError": 3,
+          "-32029": 3
+        },
+        "disconnected": false
+      }
+    }
+  }
+}
