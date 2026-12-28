@@ -272,6 +272,18 @@ own with `--redact-key` and `--redact-pattern`. Example cassettes live in [`exam
 | `mcp-vcr exercise -- CMD...` | run the scripted demo agent session against a server |
 | `mcp-vcr demo-server [--variant v2]` | the bundled issue-tracker MCP server |
 
+## Repository layout
+
+| Path | What's there |
+|---|---|
+| [`src/mcp_vcr/`](src/mcp_vcr) | The library and CLI. `recorder.py` is the record proxy, `replayer.py` and `matcher.py` do offline replay, `chaos.py` injects faults, `diff.py` and `gate.py` compare contracts, `report.py` renders reports, and `demo_server.py` is the bundled demo server |
+| [`examples/`](examples) | Cassettes recorded from the demo server's v1 and v2 contracts, the [chaos profile](examples/chaos-profile.yaml) and the [gate config](examples/gate.yaml) used above |
+| [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md) | Design reference: framing, cassette schema, matching, chaos determinism, diff rules |
+| [`docs/assets/`](docs/assets) | Benchmark figures and the raw [benchmark numbers](docs/assets/benchmark_results.json) |
+| [`scripts/benchmark.py`](scripts/benchmark.py) | Regenerates the benchmark figures and numbers |
+| [`tests/`](tests) | Unit tests per module plus end-to-end tests that run real `mcp-vcr` subprocesses over stdio |
+| [`CHANGELOG.md`](CHANGELOG.md) | Release notes |
+
 ## Design
 
 The design is documented in [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md): module boundaries, the framing
